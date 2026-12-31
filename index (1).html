@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#b91c1c" />
+  <title>LEGO Modulars</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23b91c1c'/%3E%3Crect x='38' y='66' width='116' height='80' rx='8' fill='%23facc15'/%3E%3Crect x='54' y='48' width='30' height='20' rx='4' fill='%23facc15'/%3E%3Crect x='108' y='48' width='30' height='20' rx='4' fill='%23facc15'/%3E%3Crect x='60' y='88' width='26' height='32' rx='3' fill='%231e293b'/%3E%3Crect x='106' y='88' width='26' height='32' rx='3' fill='%231e293b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --red: #b91c1c;
+      --red-dark: #991b1b;
+      --yellow: #facc15;
+      --navy: #0f172a;
+      --slate: #1e293b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #15803d;
+      --blue: #0369a1;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+      border-bottom: 3px solid var(--yellow);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+    .badge-count {
+      background: var(--yellow);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 12px 14px 6px 14px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+    .stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 2px; color: var(--navy); }
+    .stat-sub { font-size: 0.72rem; margin-top: 2px; font-weight: 600; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .controls { padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .search-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--slate);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active { background: var(--slate); color: #fff; border-color: var(--slate); }
+    .list { padding: 4px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .set-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .set-card.owned { border-color: #16a34a; background: #f0fdf4; }
+    .set-main { display: flex; align-items: center; gap: 10px; }
+    .check-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fff;
+    }
+    .set-card.owned .check-btn { background: #16a34a; border-color: #16a34a; }
+    .bldg-icon {
+      width: 44px;
+      height: 40px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .set-info { flex: 1; min-width: 0; }
+    .set-title-row { display: flex; align-items: baseline; gap: 6px; }
+    .set-num { font-size: 0.78rem; font-weight: 800; background: #e2e8f0; color: var(--slate); padding: 1px 6px; border-radius: 5px; }
+    .set-name { font-size: 0.98rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .set-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .set-prices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 0.76rem;
+    }
+    .p-box span { display: block; color: var(--muted); font-size: 0.68rem; }
+    .p-box strong { font-size: 0.84rem; }
+    .paid-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255,255,255,0.85);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .paid-row label { font-size: 0.76rem; font-weight: 600; color: var(--slate); }
+    .paid-input-wrap { display: flex; align-items: center; gap: 4px; }
+    .paid-input {
+      width: 86px;
+      padding: 5px 6px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: right;
+    }
+    .profit-pill { font-size: 0.74rem; font-weight: 800; padding: 3px 6px; border-radius: 6px; background: #e2e8f0; }
+    .toolbar-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #cbd5e1;
+      padding: 8px 14px 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 40;
+    }
+    .btn-sec {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--slate);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>LEGO Modular Buildings</h1>
+      <div class="badge-count" id="ownedBadge">0 / 22 in bezit</div>
+    </div>
+  </header>
+
+  <section class="dashboard">
+    <div class="stat-card">
+      <div class="stat-label">Stenen &amp; Minifigs</div>
+      <div class="stat-val" id="statBricks">0 stenen</div>
+      <div class="stat-sub" id="statFigs">0 minifiguren (van 58.617)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Mijn Investering</div>
+      <div class="stat-val" id="statPaid">€ 0</div>
+      <div class="stat-sub" id="statRrp">Adviesprijs: € 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Waarde Nieuw (Doos)</div>
+      <div class="stat-val pos" id="statNewVal">€ 0</div>
+      <div class="stat-sub" id="statNewDiff">Winst: € 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Waarde 2e Hands</div>
+      <div class="stat-val" style="color:var(--blue)" id="statUsedVal">€ 0</div>
+      <div class="stat-sub" id="statUsedDiff">Verschil: € 0</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <input type="search" id="searchInput" class="search-box" placeholder="Zoek op naam, setnummer of jaar..." />
+    <div class="filter-row">
+      <button class="chip active" data-filter="all">Alle (22)</button>
+      <button class="chip" data-filter="owned">In bezit</button>
+      <button class="chip" data-filter="missing">Nog gezocht</button>
+    </div>
+  </section>
+
+  <main class="list" id="setsList"></main>
+
+  <div class="toolbar-bottom">
+    <button class="btn-sec" id="exportBtn">Exporteer back-up</button>
+    <button class="btn-sec" id="importBtn">Importeer back-up</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" />
+  </div>
+
+  <script>
+    const manifestObj = {
+      name: "LEGO Modular Buildings Tracker",
+      short_name: "LEGO Modulars",
+      start_url: "./index.html",
+      display: "standalone",
+      background_color: "#f1f5f9",
+      theme_color: "#b91c1c",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23b91c1c'/%3E%3Crect x='104' y='176' width='304' height='216' rx='24' fill='%23facc15'/%3E%3Crect x='144' y='128' width='80' height='56' rx='12' fill='%23facc15'/%3E%3Crect x='288' y='128' width='80' height='56' rx='12' fill='%23facc15'/%3E%3Crect x='160' y='232' width='72' height='88' rx='8' fill='%231e293b'/%3E%3Crect x='280' y='232' width='72' height='88' rx='8' fill='%231e293b'/%3E%3C/svg%3E",
+          sizes: "512x512",
+          type: "image/svg+xml",
+          purpose: "any maskable"
+        }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+    const manifestLink = document.createElement("link");
+    manifestLink.rel = "manifest";
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    const SETS = [
+      { id: "10182", name: "Café Corner", year: 2007, bricks: 2056, figs: 3, rrp: 139.99, valNew: 3084, valUsed: 703, colors: ["#1e3a8a", "#b91c1c", "#d97706"] },
+      { id: "10190", name: "Market Street", year: 2007, bricks: 1248, figs: 3, rrp: 89.99, valNew: 3732, valUsed: 672, colors: ["#374151", "#60a5fa", "#f3f4f6"] },
+      { id: "10185", name: "Green Grocer", year: 2008, bricks: 2352, figs: 4, rrp: 149.99, valNew: 1888, valUsed: 788, colors: ["#1f2937", "#84a98c", "#f3f4f6"] },
+      { id: "10197", name: "Fire Brigade", year: 2009, bricks: 2231, figs: 4, rrp: 149.99, valNew: 685, valUsed: 446, colors: ["#4b5563", "#991b1b", "#d6d3d1"] },
+      { id: "10211", name: "Grand Emporium", year: 2010, bricks: 2182, figs: 7, rrp: 149.99, valNew: 459, valUsed: 299, colors: ["#374151", "#e7e5e4", "#15803d"] },
+      { id: "10218", name: "Pet Shop", year: 2011, bricks: 2032, figs: 4, rrp: 149.99, valNew: 302, valUsed: 203, colors: ["#1f2937", "#9a3412", "#c2410c"] },
+      { id: "10224", name: "Town Hall", year: 2012, bricks: 2766, figs: 8, rrp: 179.99, valNew: 1001, valUsed: 583, colors: ["#374151", "#c2410c", "#f5f5f4"] },
+      { id: "10232", name: "Palace Cinema", year: 2013, bricks: 2196, figs: 6, rrp: 139.99, valNew: 378, valUsed: 240, colors: ["#b91c1c", "#fef3c7", "#991b1b"] },
+      { id: "10243", name: "Parisian Restaurant", year: 2014, bricks: 2469, figs: 5, rrp: 149.99, valNew: 378, valUsed: 212, colors: ["#1e3a8a", "#84a98c", "#f5f5f4"] },
+      { id: "10246", name: "Detective's Office", year: 2015, bricks: 2262, figs: 6, rrp: 159.99, valNew: 464, valUsed: 290, colors: ["#4b5563", "#78350f", "#60a5fa"] },
+      { id: "10251", name: "Brick Bank", year: 2016, bricks: 2380, figs: 5, rrp: 149.99, valNew: 641, valUsed: 358, colors: ["#374151", "#f5f5f4", "#84a98c"] },
+      { id: "10255", name: "Assembly Square", year: 2017, bricks: 4002, figs: 9, rrp: 259.99, valNew: 337, valUsed: 219, colors: ["#1e3a8a", "#fef08a", "#3b82f6"] },
+      { id: "10260", name: "Downtown Diner", year: 2018, bricks: 2480, figs: 6, rrp: 169.99, valNew: 391, valUsed: 220, colors: ["#374151", "#2dd4bf", "#f472b6"] },
+      { id: "10264", name: "Corner Garage", year: 2019, bricks: 2569, figs: 6, rrp: 179.99, valNew: 312, valUsed: 235, colors: ["#374151", "#ea580c", "#0284c7"] },
+      { id: "10270", name: "Bookshop", year: 2020, bricks: 2504, figs: 5, rrp: 159.99, valNew: 249, valUsed: 241, colors: ["#1f2937", "#b45309", "#0d9488"] },
+      { id: "10278", name: "Police Station", year: 2021, bricks: 2923, figs: 5, rrp: 179.99, valNew: 354, valUsed: 256, colors: ["#374151", "#a855f7", "#d6d3d1"] },
+      { id: "10297", name: "Boutique Hotel", year: 2022, bricks: 3066, figs: 7, rrp: 199.99, valNew: 227, valUsed: 204, colors: ["#1e3a8a", "#fbcfe8", "#84a98c"] },
+      { id: "10312", name: "Jazz Club", year: 2023, bricks: 2899, figs: 8, rrp: 229.99, valNew: 301, valUsed: 282, colors: ["#374151", "#7f1d1d", "#facc15"] },
+      { id: "10326", name: "Natural History Museum", year: 2023, bricks: 4014, figs: 9, rrp: 299.99, valNew: 391, valUsed: 245, colors: ["#374151", "#84a98c", "#f5f5f4"] },
+      { id: "10350", name: "Tudor Corner", year: 2025, bricks: 3266, figs: 8, rrp: 229.99, valNew: 233, valUsed: 184, colors: ["#1f2937", "#0284c7", "#f8fafc"] },
+      { id: "11371", name: "Shopping Street", year: 2026, bricks: 3456, figs: 7, rrp: 249.99, valNew: 270, valUsed: 203, colors: ["#7f1d1d", "#d97706", "#f3f4f6"] },
+      { id: "11391", name: "Clock Tower (jan. 2027)", year: 2027, bricks: 3264, figs: 7, rrp: 249.99, valNew: 250, valUsed: 200, colors: ["#1e3a8a", "#b45309", "#84a98c"] }
+    ];
+
+    const STORAGE_KEY = "lego_modulars_collection_v1";
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let currentFilter = "all";
+    let searchTerm = "";
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmtNum(n) {
+      return n.toLocaleString("nl-BE");
+    }
+
+    function fmtEur(n, dec = 0) {
+      return "€ " + n.toLocaleString("nl-BE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtDiff(n) {
+      const sign = n > 0 ? "+" : (n < 0 ? "-" : "");
+      return sign + "€ " + Math.abs(Math.round(n)).toLocaleString("nl-BE");
+    }
+
+    function updateStats() {
+      let count = 0, bricks = 0, figs = 0, paid = 0, rrpSum = 0, newSum = 0, usedSum = 0;
+      SETS.forEach(s => {
+        const item = state[s.id];
+        if (item && item.owned) {
+          count++;
+          bricks += s.bricks;
+          figs += s.figs;
+          const cost = (item.paid !== undefined && item.paid !== "" && !isNaN(Number(item.paid))) ? Number(item.paid) : s.rrp;
+          paid += cost;
+          rrpSum += s.rrp;
+          newSum += s.valNew;
+          usedSum += s.valUsed;
+        }
+      });
+
+      document.getElementById("ownedBadge").textContent = `${count} / ${SETS.length} in bezit`;
+      document.getElementById("statBricks").textContent = `${fmtNum(bricks)} stenen`;
+      document.getElementById("statFigs").textContent = `${fmtNum(figs)} figs (van 58.617 st.)`;
+      document.getElementById("statPaid").textContent = fmtEur(Math.round(paid));
+      document.getElementById("statRrp").textContent = `Adviesprijs: ${fmtEur(Math.round(rrpSum))}`;
+      document.getElementById("statNewVal").textContent = fmtEur(newSum);
+
+      const diffNew = newSum - paid;
+      const elNewDiff = document.getElementById("statNewDiff");
+      elNewDiff.textContent = `Winst/verlies: ${fmtDiff(diffNew)}`;
+      elNewDiff.className = "stat-sub " + (diffNew >= 0 ? "pos" : "neg");
+
+      document.getElementById("statUsedVal").textContent = fmtEur(usedSum);
+      const diffUsed = usedSum - paid;
+      const elUsedDiff = document.getElementById("statUsedDiff");
+      elUsedDiff.textContent = `Verschil: ${fmtDiff(diffUsed)}`;
+      elUsedDiff.className = "stat-sub " + (diffUsed >= 0 ? "pos" : "neg");
+    }
+
+    function renderList() {
+      const container = document.getElementById("setsList");
+      container.innerHTML = "";
+
+      const filtered = SETS.filter(s => {
+        const owned = !!(state[s.id] && state[s.id].owned);
+        if (currentFilter === "owned" && !owned) return false;
+        if (currentFilter === "missing" && owned) return false;
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          return s.name.toLowerCase().includes(q) || s.id.includes(q) || String(s.year).includes(q);
+        }
+        return true;
+      });
+
+      filtered.forEach(s => {
+        const item = state[s.id] || { owned: false, paid: "" };
+        const owned = !!item.owned;
+        const cost = (item.paid !== undefined && item.paid !== "" && !isNaN(Number(item.paid))) ? Number(item.paid) : s.rrp;
+        const profitNew = s.valNew - cost;
+
+        const card = document.createElement("div");
+        card.className = "set-card" + (owned ? " owned" : "");
+        card.innerHTML = `
+          <div class="set-main">
+            <button class="check-btn" aria-label="In bezit">${owned ? "✓" : ""}</button>
+            <div class="bldg-icon">
+              <div style="height:28%;background:${s.colors[0]}"></div>
+              <div style="height:44%;background:${s.colors[1]}"></div>
+              <div style="height:28%;background:${s.colors[2]}"></div>
+            </div>
+            <div class="set-info">
+              <div class="set-title-row">
+                <span class="set-num">${s.id}</span>
+                <span class="set-name">${s.name}</span>
+              </div>
+              <div class="set-meta">${s.year} • ${fmtNum(s.bricks)} stenen • ${s.figs} figs</div>
+            </div>
+          </div>
+          <div class="set-prices">
+            <div class="p-box"><span>Adviesprijs</span><strong>${fmtEur(s.rrp, 2)}</strong></div>
+            <div class="p-box"><span>Waarde nieuw</span><strong class="pos">${fmtEur(s.valNew)}</strong></div>
+            <div class="p-box"><span>2e hands</span><strong style="color:var(--blue)">${fmtEur(s.valUsed)}</strong></div>
+          </div>
+          ${owned ? `
+          <div class="paid-row">
+            <label for="paid-${s.id}">Betaald (€):</label>
+            <div class="paid-input-wrap">
+              <input id="paid-${s.id}" class="paid-input" type="number" step="0.01" inputmode="decimal" placeholder="${s.rrp}" value="${item.paid !== undefined ? item.paid : ""}" />
+              <span class="profit-pill ${profitNew >= 0 ? "pos" : "neg"}">${fmtDiff(profitNew)}</span>
+            </div>
+          </div>` : ""}
+        `;
+
+        card.querySelector(".check-btn").addEventListener("click", () => {
+          if (!state[s.id]) state[s.id] = { owned: false, paid: "" };
+          state[s.id].owned = !state[s.id].owned;
+          saveState();
+          updateStats();
+          renderList();
+        });
+
+        const inp = card.querySelector(".paid-input");
+        if (inp) {
+          inp.addEventListener("input", (e) => {
+            if (!state[s.id]) state[s.id] = { owned: true, paid: "" };
+            state[s.id].paid = e.target.value;
+            saveState();
+            updateStats();
+            const val = e.target.value !== "" && !isNaN(Number(e.target.value)) ? Number(e.target.value) : s.rrp;
+            const diff = s.valNew - val;
+            const pill = card.querySelector(".profit-pill");
+            pill.textContent = fmtDiff(diff);
+            pill.className = "profit-pill " + (diff >= 0 ? "pos" : "neg");
+          });
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderList();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchTerm = e.target.value;
+      renderList();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lego-modulars-backup.json";
+      a.click();
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          state = JSON.parse(ev.target.result);
+          saveState();
+          updateStats();
+          renderList();
+          alert("Collectie hersteld!");
+        } catch (err) {
+          alert("Ongeldig back-upbestand.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    updateStats();
+    renderList();
+  </script>
+</body>
+</html>
